@@ -1,0 +1,11 @@
+node_modules/
+release/
+dist/
+*.log
+vault.json
+vault.json.bak
+vault-backup-*.json
+api-keys-wallet-vault.json
+review-round-*/
+vault-corrupt-*.json
+/main.js

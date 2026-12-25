@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API Keys Wallet</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <h1>API Keys Wallet</h1>
+        <p class="tagline">Local only. No server ever sees your keys.</p>
+      </div>
+    </div>
+    <div id="header-actions" class="header-actions hidden">
+      <button id="btn-change-password" class="btn btn-ghost" type="button">Change password</button>
+      <button id="btn-export" class="btn btn-ghost" type="button">Export</button>
+      <button id="btn-import" class="btn btn-ghost" type="button">Import</button>
+      <button id="btn-lock" class="btn btn-ghost" type="button">Lock</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- First run: create a vault -->
+    <section id="screen-setup" class="screen hidden">
+      <div class="card auth-card">
+        <h2>Create your vault</h2>
+        <p>
+          Choose a master password. It encrypts everything on this machine —
+          it is never sent anywhere, and <strong>nobody can recover it for you</strong>.
+          If you forget it, the vault is gone. A passphrase of several words
+          is stronger than a short complex password.
+        </p>
+        <label>
+          Master password
+          <input id="setup-password" type="password" autocomplete="new-password"
+                 placeholder="At least 12 characters — a passphrase is best">
+        </label>
+        <label>
+          Repeat master password
+          <input id="setup-password-confirm" type="password" autocomplete="new-password">
+        </label>
+        <p id="setup-error" class="error hidden"></p>
+        <button id="btn-create" class="btn btn-primary btn-block" type="button">Create vault</button>
+        <button id="btn-import-setup" class="btn btn-ghost btn-block" type="button">
+          Import an existing vault file instead
+        </button>
+        <button id="btn-restore-backup-setup" class="btn btn-ghost btn-block hidden" type="button">
+          A backup of a previous vault exists — restore it
+        </button>
+      </div>
+    </section>
+
+    <!-- Locked: unlock -->
+    <section id="screen-unlock" class="screen hidden">
+      <div class="card auth-card">
+        <h2>Vault locked</h2>
+        <p>Enter your master password to unlock this machine's vault.</p>
+        <label>
+          Master password
+          <input id="unlock-password" type="password" autocomplete="current-password">
+        </label>
+        <p id="unlock-error" class="error hidden"></p>
+        <button id="btn-unlock" class="btn btn-primary btn-block" type="button">Unlock</button>
+        <button id="btn-restore-backup" class="btn btn-ghost btn-block hidden" type="button">
+          Vault file unreadable — restore from backup
+        </button>
+      </div>
+    </section>
+
+    <!-- Unlocked: entries -->
+    <section id="screen-vault" class="screen hidden">
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search service, label, or notes…"
+               autocomplete="off">
+        <button id="btn-add" class="btn btn-primary" type="button">+ Add key</button>
+      </div>
+      <p id="must-change-banner" class="banner hidden">
+        This vault was imported. Change its master password before using any keys.
+      </p>
+      <p id="vault-meta" class="meta"></p>
+      <p class="hint">
+        Copied keys clear from the clipboard after 30s and on lock — but
+        Windows clipboard history (Win+V) and cloud clipboard sync can keep
+        their own copy. Turn those off in Windows Settings, or copy
+        something harmless after pasting a key.
+      </p>
+      <div id="entries" class="entries"></div>
+      <div id="empty-state" class="card empty hidden">
+        <h2>No keys yet</h2>
+        <p>
+          Add your first API key. Start with free-tier keys (Groq, Tavily, …)
+          while you get comfortable — keep anything that spends money out of v1.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add / edit entry -->
+  <div id="modal-entry" class="modal-backdrop hidden">
+    <div class="card modal" role="dialog" aria-modal="true" aria-labelledby="entry-modal-title">
+      <h2 id="entry-modal-title">Add key</h2>
+      <label>
+        Service
+        <input id="entry-service" type="text" placeholder="Groq, Tavily, OpenRouter…" autocomplete="off">
+      </label>
+      <label>
+        Label
+        <input id="entry-label" type="text" placeholder="muse-agent-group" autocomplete="off">
+      </label>
+      <label>
+        API key
+        <span class="key-row">
+          <input id="entry-key" type="password" autocomplete="off" spellcheck="false">
+          <button id="btn-toggle-entry-key" class="btn btn-ghost" type="button">Show</button>
+        </span>
+        <span id="entry-key-hint" class="hint hidden">Leave blank to keep the stored key.</span>
+      </label>
+      <label>
+        Notes
+        <textarea id="entry-notes" rows="3"
+                  placeholder="Free tier, limits, where you created it, expiry…"></textarea>
+      </label>
+      <p id="entry-error" class="error hidden"></p>
+      <div class="modal-actions">
+        <button id="btn-entry-cancel" class="btn btn-ghost" type="button">Cancel</button>
+        <button id="btn-entry-save" class="btn btn-primary" type="button">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change master password -->
+  <div id="modal-password" class="modal-backdrop hidden">
+    <div class="card modal" role="dialog" aria-modal="true" aria-labelledby="password-modal-title">
+      <h2 id="password-modal-title">Change master password</h2>
+      <p class="hint">
+        This rotates the vault key and re-encrypts your entries under the
+        new password, so old exported files only ever open their own old
+        copy — never keys you add later. Still re-export after changing,
+        and delete old exports.
+      </p>
+      <label>
+        Current master password
+        <input id="password-current" type="password" autocomplete="current-password">
+      </label>
+      <label>
+        New master password
+        <input id="password-new" type="password" autocomplete="new-password"
+               placeholder="At least 12 characters — a passphrase is best">
+      </label>
+      <label>
+        Repeat new master password
+        <input id="password-new-confirm" type="password" autocomplete="new-password">
+      </label>
+      <p id="password-error" class="error hidden"></p>
+      <div class="modal-actions">
+        <button id="btn-password-lock" class="btn btn-ghost hidden" type="button">Lock instead</button>
+        <button id="btn-password-cancel" class="btn btn-ghost" type="button">Cancel</button>
+        <button id="btn-password-save" class="btn btn-primary" type="button">Change password</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import: prove the imported vault's password before replacing -->
+  <div id="modal-import" class="modal-backdrop hidden">
+    <div class="card modal" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+      <h2 id="import-modal-title">Import vault</h2>
+      <p class="hint">
+        Enter the imported vault's master password. It is checked before
+        anything on this machine is replaced. After importing you must
+        change that password before using any keys.
+      </p>
+      <label>
+        Imported vault's master password
+        <input id="import-password" type="password" autocomplete="current-password">
+      </label>
+      <p id="import-error" class="error hidden"></p>
+      <div class="modal-actions">
+        <button id="btn-import-cancel" class="btn btn-ghost" type="button">Cancel</button>
+        <button id="btn-import-confirm" class="btn btn-primary" type="button">Verify and import</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
