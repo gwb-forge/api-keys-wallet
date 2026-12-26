@@ -10,6 +10,14 @@ session cancels every non-`file://` request, WebRTC is disabled, the
 renderer is sandboxed with a strict CSP (`connect-src 'none'`), and
 permissions/navigation/popups are denied.
 
+![Demo: unlock, reveal, copy, edit, lock (fake keys)](docs/demo.gif)
+
+| Vault (keys masked) | Edit key (Show reveals the stored key) |
+|---|---|
+| ![Vault list with masked keys](docs/screenshot-vault.png) | ![Edit key dialog with fake key shown](docs/screenshot-edit.png) |
+
+*All keys in the demo and screenshots are fake.*
+
 ## How it works
 
 ```
